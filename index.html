@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Happy Birthday Pratik!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- SCREEN 1: START -->
+<div id="screen-start" class="screen active">
+  <canvas id="psychedelic-canvas"></canvas>
+  <div class="start-overlay">
+    <h1 class="birthday-title">
+      Happy Birthday<br>
+      <span class="strikethrough">Pratik Chawal...</span><br>
+      <span class="correction">I mean Chavan</span>
+    </h1>
+    <button id="start-btn" class="pulse-btn">✨ START ✨</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: INSTRUCTIONS -->
+<div id="screen-instructions" class="screen">
+  <div class="instructions-box">
+    <h2 class="game-title">HOW TO PLAY</h2>
+    <div class="instruction-list">
+      <div class="instruction-item">
+        <span class="icon">🐦‍⬛</span>
+        <span>You are a <strong>CROW</strong> — fly through the sky!</span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">⎵</span>
+        <span><strong>SPACE</strong> — Flap your wings to fly up</span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">Z</span>
+        <span><strong>Z</strong> — Drop an egg below you</span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">💥</span>
+        <span>Eggs cause an <strong>EGG-SPLOSION</strong> — fries the fish!</span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">🐟</span>
+        <span>Fry a fish = <strong>+50 pts</strong> &nbsp;|&nbsp; Survive = <strong>+1 pt/sec</strong></span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">⚠️</span>
+        <span>Fish jump from the lake below — <strong>DODGE THEM!</strong></span>
+      </div>
+      <div class="instruction-item">
+        <span class="icon">⚡</span>
+        <span>The game gets <strong>FASTER</strong> over time!</span>
+      </div>
+    </div>
+    <button id="play-btn" class="pulse-btn">🐦 PLAY 🐦</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: GAME -->
+<div id="screen-game" class="screen">
+  <div id="hud">
+    <span id="score-display">Score: 0</span>
+    <span id="speed-display">Speed: 1.0x</span>
+  </div>
+  <div id="start-prompt">PRESS SPACE TO BEGIN</div>
+  <canvas id="game-canvas"></canvas>
+  <div id="game-over-overlay" class="hidden">
+    <div class="game-over-box">
+      <h2 class="game-title">GAME OVER</h2>
+      <p>The fish got you! 💦</p>
+      <p id="final-score-text"></p>
+      <button id="continue-btn" class="pulse-btn">Continue to Cake 🎂</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: BIRTHDAY CAKE -->
+<div id="screen-birthday" class="screen">
+  <canvas id="fireworks-canvas"></canvas>
+  <div id="birthday-ui">
+    <canvas id="cake-canvas"></canvas>
+    <div id="blow-section">
+      <p id="blow-text" class="game-title">🎂 Blow Out the Candles! 🎂</p>
+      <p class="hint">Blow into your microphone...</p>
+      <div id="mic-meter-wrap">
+        <div id="mic-meter-bar"></div>
+        <div id="mic-threshold-line"></div>
+      </div>
+      <p id="mic-status"></p>
+      <button id="enable-mic-btn" class="pulse-btn">🎤 Enable Microphone</button>
+      <button id="skip-blow-btn" class="skip-btn">Skip (click to blow)</button>
+    </div>
+    <div id="final-message" class="hidden">
+      <h1 class="final-title">🎉 Happy Birthday Pratik! 🎉</h1>
+      <p class="final-subtitle">Wishing you the most amazing day! 🥳</p>
+    </div>
+  </div>
+</div>
+
+<!-- Background Music -->
+<audio id="bg-music" preload="auto"></audio>
+
+<script src="js/main.js"></script>
+<script src="js/psychedelic.js"></script>
+<script src="js/game.js"></script>
+<script src="js/birthday.js"></script>
+</body>
+</html>

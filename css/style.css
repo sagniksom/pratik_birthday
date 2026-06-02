@@ -1,0 +1,411 @@
+/* =====================================================
+   BASE
+   ===================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: 'Bangers', Impact, sans-serif;
+  cursor: default;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.screen.active { display: flex; }
+
+/* =====================================================
+   SCREEN 1: START — PSYCHEDELIC
+   ===================================================== */
+#screen-start {
+  background: #000;
+}
+
+#psychedelic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.start-overlay {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  text-align: center;
+  padding: 20px;
+}
+
+.birthday-title {
+  font-family: 'Bangers', Impact, sans-serif;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 1.15;
+  letter-spacing: 2px;
+  animation: rainbow-text 1.5s linear infinite;
+  text-shadow:
+    0 0 20px currentColor,
+    0 0 40px currentColor,
+    3px 3px 0 rgba(0,0,0,0.6);
+  filter: drop-shadow(0 0 30px rgba(255,0,255,0.7));
+}
+
+@keyframes rainbow-text {
+  0%   { color: #ff00ff; }
+  16%  { color: #ff6600; }
+  33%  { color: #ffff00; }
+  50%  { color: #00ff66; }
+  66%  { color: #00ffff; }
+  83%  { color: #6600ff; }
+  100% { color: #ff00ff; }
+}
+
+.strikethrough {
+  text-decoration: line-through;
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
+.correction {
+  font-size: 1.1em;
+  animation: rainbow-text 1s linear infinite reverse;
+  text-shadow: 0 0 30px currentColor, 0 0 60px currentColor;
+}
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+.pulse-btn {
+  font-family: 'Bangers', Impact, sans-serif;
+  font-size: 2rem;
+  letter-spacing: 3px;
+  padding: 18px 48px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ff00ff, #6600ff, #00ffff);
+  background-size: 200% 200%;
+  color: #fff;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  box-shadow: 0 0 30px rgba(255, 0, 255, 0.6), 0 6px 20px rgba(0,0,0,0.4);
+  animation: btn-pulse 1.8s ease-in-out infinite, gradient-shift 3s linear infinite;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.pulse-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 50px rgba(255, 0, 255, 0.9), 0 8px 30px rgba(0,0,0,0.5);
+}
+
+.pulse-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes btn-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.skip-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  padding: 10px 20px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 6px;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  margin-top: 10px;
+  transition: all 0.2s;
+}
+
+.skip-btn:hover {
+  border-color: rgba(255,255,255,0.7);
+  color: rgba(255,255,255,0.8);
+}
+
+/* =====================================================
+   SCREEN 2: INSTRUCTIONS
+   ===================================================== */
+#screen-instructions {
+  background: radial-gradient(ellipse at center, #1a0a2e 0%, #0a0015 100%);
+}
+
+.instructions-box {
+  background: rgba(10, 0, 30, 0.85);
+  border: 2px solid rgba(200, 0, 255, 0.5);
+  border-radius: 20px;
+  padding: 40px 50px;
+  max-width: 680px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  box-shadow: 0 0 60px rgba(180, 0, 255, 0.3), inset 0 0 40px rgba(100, 0, 200, 0.1);
+}
+
+.game-title {
+  font-family: 'Bangers', Impact, sans-serif;
+  font-size: 2.5rem;
+  letter-spacing: 4px;
+  color: #fff;
+  text-shadow: 0 0 20px #ff00ff, 0 0 40px #ff00ff;
+}
+
+.instruction-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.instruction-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.7rem;
+  color: #e0d0ff;
+  line-height: 1.6;
+}
+
+.instruction-item .icon {
+  font-size: 1.4rem;
+  min-width: 36px;
+  text-align: center;
+}
+
+.instruction-item strong {
+  color: #ffcc00;
+}
+
+/* =====================================================
+   SCREEN 3: GAME
+   ===================================================== */
+#screen-game {
+  background: #000;
+  flex-direction: column;
+}
+
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(0,0,0,0.5);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.85rem;
+  color: #fff;
+  text-shadow: 0 0 10px #00ffff;
+  pointer-events: none;
+}
+
+#start-prompt {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.2rem;
+  color: #fff;
+  text-shadow: 0 0 20px #ffff00;
+  animation: blink 0.9s step-end infinite;
+  pointer-events: none;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+#game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#game-over-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,20,0.75);
+  backdrop-filter: blur(4px);
+}
+
+.game-over-box {
+  background: rgba(10, 0, 30, 0.9);
+  border: 2px solid rgba(255,100,0,0.6);
+  border-radius: 20px;
+  padding: 50px 60px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  box-shadow: 0 0 60px rgba(255,100,0,0.4);
+}
+
+.game-over-box p {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.85rem;
+  color: #e0d0ff;
+}
+
+#final-score-text {
+  font-size: 1.1rem !important;
+  color: #ffcc00 !important;
+}
+
+.hidden { display: none !important; }
+
+/* =====================================================
+   SCREEN 4: BIRTHDAY
+   ===================================================== */
+#screen-birthday {
+  background: radial-gradient(ellipse at center, #0d001a 0%, #000010 100%);
+  flex-direction: column;
+  gap: 0;
+}
+
+#fireworks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#birthday-ui {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 20px;
+}
+
+#cake-canvas {
+  display: block;
+}
+
+#blow-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#blow-text {
+  font-size: 1.8rem !important;
+  color: #fff;
+  text-shadow: 0 0 20px #ff88ff;
+}
+
+.hint {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  color: rgba(255,255,255,0.6);
+  text-align: center;
+}
+
+#mic-meter-wrap {
+  position: relative;
+  width: 300px;
+  height: 22px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+#mic-meter-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #00ff88, #ffcc00, #ff4400);
+  border-radius: 11px;
+  transition: width 0.05s ease;
+}
+
+#mic-threshold-line {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 45%;
+  width: 2px;
+  background: rgba(255,255,255,0.8);
+}
+
+#mic-status {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  color: rgba(255,255,255,0.5);
+  text-align: center;
+  min-height: 1.2em;
+}
+
+#final-message {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  animation: fade-in 1s ease;
+  gap: 20px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.final-title {
+  font-family: 'Bangers', Impact, sans-serif;
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  letter-spacing: 3px;
+  animation: rainbow-text 1.2s linear infinite, float 2s ease-in-out infinite;
+  text-shadow: 0 0 30px currentColor, 0 0 60px currentColor;
+  text-align: center;
+  padding: 0 20px;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-10px); }
+}
+
+.final-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1rem;
+  color: #fff;
+  text-shadow: 0 0 15px #ff88ff;
+  text-align: center;
+  animation: float 2.5s ease-in-out infinite;
+}
