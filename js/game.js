@@ -248,10 +248,14 @@ window.GameModule = (() => {
     ctx.translate(f.x, f.y);
     ctx.scale(-1, 1);
 
-    // Tilt with arc direction
-    const arcProgress = f.arcProgress || 0;
-    const arcRot = Math.cos(arcProgress * Math.PI) * 0.55 * (f.speedMult || 1);
-    ctx.rotate(-arcRot);
+    if (f.phase === 'dive') {
+      ctx.globalAlpha = 0.5;
+      ctx.rotate(0.75);
+    } else {
+      const arcProgress = f.arcProgress || 0;
+      const arcRot = Math.cos(arcProgress * Math.PI) * 0.55 * (f.speedMult || 1);
+      ctx.rotate(-arcRot);
+    }
 
     const s = f.size;
 
@@ -433,6 +437,8 @@ window.GameModule = (() => {
       size: size || (16 + Math.random() * 18),
       arcHeight,
       arcProgress: 0,
+      phase: 'air',
+      diveT: 0,
       speedMult: 1.35 + Math.random() * 0.32,
       alive: true,
       scored: false,
@@ -520,27 +526,34 @@ window.GameModule = (() => {
     // Egg cooldown
     if (eggCooldown > 0) eggCooldown--;
 
-    // Fish — leap from random spots across the lake, arc tied to travel
+    // Fish — leap, then dive back into the lake
     fish.forEach(f => {
       if (!f.alive) return;
       f.x -= gameSpeed * (f.speedMult || 1);
       const travelDist = FISH_TRAVEL();
-      const arcProgress = Math.min(1, Math.max(0, (f.startX - f.x) / travelDist));
-      f.arcProgress = arcProgress;
-      const arcCurve = Math.pow(Math.sin(arcProgress * Math.PI), 0.82);
-      f.y = lakeY - arcCurve * f.arcHeight;
+      const rawT = (f.startX - f.x) / travelDist;
 
-      if (!f.scored && f.x < crow.x - 30 && arcProgress > 0.15) {
+      if (rawT < 1) {
+        f.phase = 'air';
+        f.arcProgress = Math.max(0, rawT);
+        f.y = lakeY - Math.sin(f.arcProgress * Math.PI) * f.arcHeight;
+      } else {
+        f.phase = 'dive';
+        f.arcProgress = 1;
+        f.diveT++;
+        f.y = lakeY + Math.min(55, f.diveT * 2.8 + f.diveT * f.diveT * 0.06);
+        if (f.diveT === 1) {
+          ripples.push({ x: f.x, y: lakeY, t: 0, maxT: 26 });
+        }
+        if (f.diveT > 24) f.alive = false;
+      }
+
+      if (!f.scored && f.x < crow.x - 30 && f.arcProgress > 0.15) {
         f.scored = true;
         score += 5;
       }
 
-      if (f.x < -120) {
-        if (arcProgress > 0.85) {
-          ripples.push({ x: f.x + 60, y: lakeY, t: 0, maxT: 22 });
-        }
-        f.alive = false;
-      }
+      if (f.x < -120) f.alive = false;
     });
 
     // Eggs
@@ -623,8 +636,8 @@ window.GameModule = (() => {
 
     drawSky();
 
-    // Fish above water
-    fish.forEach(f => { if (f.y < lakeY + 5) drawFish(f); });
+    // Fish in the air
+    fish.forEach(f => { if (f.alive && f.phase === 'air') drawFish(f); });
 
     eggs.forEach(drawEgg);
     explosions.forEach(drawExplosion);
@@ -632,6 +645,9 @@ window.GameModule = (() => {
 
     drawLake();
     ripples.forEach(drawRipple);
+
+    // Fish diving underwater
+    fish.forEach(f => { if (f.alive && f.phase === 'dive') drawFish(f); });
 
     if (state !== 'dead' || frame % 4 < 2) {
       drawCrow(crow.x, crow.y, crow.vy, crow.flap);
@@ -683,7 +699,7 @@ window.GameModule = (() => {
       fish = []; eggs = []; explosions = []; ripples = []; particles = [];
       clouds = [{ x: canvas.width * 0.3, y: 60 }, { x: canvas.width * 0.7, y: 90 }];
 
-      crow = { x: 150, y: lakeY / 2, vy: 0, flap: 0, alive: true };
+      crow = { x: Math.floor(canvas.width * 0.42), y: lakeY / 2, vy: 0, flap: 0, alive: true };
 
       document.getElementById('start-prompt').style.display = 'block';
       document.getElementById('game-over-overlay').classList.add('hidden');
