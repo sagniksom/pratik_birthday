@@ -11,18 +11,27 @@ window.GameModule = (() => {
   let waveOff = 0;
   let spawnTimer = 0;
   let spawnInterval = 145;
+  let pipeSpawnTimer = 0;
+  let pipeSpawnInterval = 200;
   let eggCooldown = 0;
   let animId;
+  let inputLockedUntil = 0;
 
-  const BASE_SPEED = 3;
-  const MAX_SPEED  = 9;
-  const GRAVITY    = 0.45;
-  const JUMP_FORCE = -10.5;
+  const BASE_SPEED = 2;
+  const MAX_SPEED  = 7.5;
+  const GRAVITY    = 0.32;
+  const JUMP_FORCE = -9.5;
   const EGG_CD    = 45;
+
+  const PIPE_WIDTH = 68;
+  const GAP_MIN    = 185;
+  const GAP_MAX    = 260;
+  const FISH_TRAVEL = () => canvas.width + 220;
 
   let lakeY = 0;
   let crow  = {};
   let fish  = [];
+  let pipes = [];
   let eggs  = [];
   let explosions = [];
   let ripples    = [];
@@ -35,7 +44,11 @@ window.GameModule = (() => {
     if (e.type === 'keydown') {
       if (e.code === 'Space') {
         e.preventDefault();
-        if (state === 'idle') { startPlaying(); return; }
+        if (state === 'idle') {
+          if (Date.now() < inputLockedUntil) return;
+          startPlaying();
+          return;
+        }
         if (state === 'playing') { crow.vy = JUMP_FORCE; crow.flap = 0; }
       }
       if (e.code === 'KeyZ' && state === 'playing' && eggCooldown <= 0) {
@@ -236,10 +249,11 @@ window.GameModule = (() => {
     if (!f.alive) return;
     ctx.save();
     ctx.translate(f.x, f.y);
-    if (f.dir < 0) ctx.scale(-1, 1);
+    ctx.scale(-1, 1);
 
     // Tilt with arc direction
-    const arcRot = Math.cos(f.arcProgress * Math.PI) * 0.45 * f.dir;
+    const arcProgress = f.arcProgress || 0;
+    const arcRot = Math.cos(arcProgress * Math.PI) * 0.45;
     ctx.rotate(-arcRot);
 
     const s = f.size;
@@ -408,6 +422,52 @@ window.GameModule = (() => {
     ctx.restore();
   }
 
+  function drawReedColumn(x, y, w, h, fromTop) {
+    if (h <= 0) return;
+
+    const bodyG = ctx.createLinearGradient(x, 0, x + w, 0);
+    bodyG.addColorStop(0,   '#1a5c28');
+    bodyG.addColorStop(0.35,'#2d8a42');
+    bodyG.addColorStop(0.65,'#3aad55');
+    bodyG.addColorStop(1,   '#1e6b32');
+    ctx.fillStyle = bodyG;
+    ctx.fillRect(x, y, w, h);
+
+    ctx.fillStyle = 'rgba(180,255,200,0.12)';
+    ctx.fillRect(x + w * 0.25, y, w * 0.18, h);
+
+    ctx.fillStyle = fromTop ? '#174d22' : '#0f5530';
+    ctx.fillRect(x - 3, fromTop ? y + h - 10 : y, w + 6, 10);
+
+    ctx.strokeStyle = 'rgba(10,40,18,0.35)';
+    ctx.lineWidth = 2;
+    for (let ry = y + 14; ry < y + h - 8; ry += 22) {
+      ctx.beginPath();
+      ctx.moveTo(x + 4, ry);
+      ctx.lineTo(x + w - 4, ry);
+      ctx.stroke();
+    }
+
+    if (!fromTop) {
+      ctx.fillStyle = '#6b4226';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y - 8, w * 0.35, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4a2d18';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y - 8, w * 0.22, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPipeTop(p) {
+    drawReedColumn(p.x, 0, p.width, p.gapY, true);
+  }
+
+  function drawPipeBottom(p) {
+    drawReedColumn(p.x, p.gapY + p.gapSize, p.width, lakeY - (p.gapY + p.gapSize), false);
+  }
+
   function drawHUD() {
     document.getElementById('score-display').textContent = `Score: ${score}`;
     document.getElementById('speed-display').textContent = `Speed: ${gameSpeed.toFixed(1)}x`;
@@ -415,32 +475,29 @@ window.GameModule = (() => {
 
   // ── Spawn ──────────────────────────────────────────────────
   function spawnFish() {
-    const size = 15 + Math.random() * 15;
+    const size = 14 + Math.random() * 14;
+    const startX = canvas.width + 80;
     fish.push({
-      x: canvas.width + size * 2.5,
+      x: startX,
+      startX,
       y: lakeY,
       size,
-      arcHeight: 90 + Math.random() * 220,
-      arcProgress: 0,
-      arcSpeed: 0.007 + Math.random() * 0.006,
-      dir: Math.random() > 0.5 ? 1 : -1,
+      arcHeight: 90 + Math.random() * 200,
       alive: true,
     });
+  }
 
-    // Occasionally spawn a second fish close by
-    if (Math.random() < 0.35 && frame > 400) {
-      const s2 = 14 + Math.random() * 13;
-      fish.push({
-        x: canvas.width + size * 2.5 + 80 + Math.random() * 60,
-        y: lakeY,
-        size: s2,
-        arcHeight: 80 + Math.random() * 190,
-        arcProgress: 0,
-        arcSpeed: 0.007 + Math.random() * 0.006,
-        dir: Math.random() > 0.5 ? 1 : -1,
-        alive: true,
-      });
-    }
+  function spawnPipe() {
+    const gapSize = GAP_MIN + Math.random() * (GAP_MAX - GAP_MIN);
+    const maxGapTop = lakeY - gapSize - 100;
+    const gapY = 70 + Math.random() * Math.max(40, maxGapTop - 70);
+    pipes.push({
+      x: canvas.width + PIPE_WIDTH,
+      gapY,
+      gapSize,
+      width: PIPE_WIDTH,
+      scored: false,
+    });
   }
 
   function spawnCloud() {
@@ -454,10 +511,11 @@ window.GameModule = (() => {
     waveOff += gameSpeed * 0.75;
 
     // Speed up over time
-    gameSpeed = Math.min(MAX_SPEED, BASE_SPEED + frame * 0.0008);
+    gameSpeed = Math.min(MAX_SPEED, BASE_SPEED + frame * 0.0005);
 
-    // Decrease spawn interval (more fish over time)
-    spawnInterval = Math.max(58, 145 - Math.floor(frame / 280));
+    // Decrease spawn interval (more hazards over time)
+    spawnInterval = Math.max(90, 210 - Math.floor(frame / 350));
+    pipeSpawnInterval = Math.max(115, 220 - Math.floor(frame / 400));
 
     // Crow
     crow.vy   += GRAVITY;
@@ -470,17 +528,32 @@ window.GameModule = (() => {
     // Egg cooldown
     if (eggCooldown > 0) eggCooldown--;
 
-    // Fish
+    // Fish — arc tied to horizontal travel so they cross the full screen
     fish.forEach(f => {
       if (!f.alive) return;
       f.x -= gameSpeed;
-      f.arcProgress += f.arcSpeed;
-      f.y = lakeY - Math.max(0, Math.sin(f.arcProgress * Math.PI)) * f.arcHeight;
-      if (f.arcProgress >= 1) {
-        ripples.push({ x: f.x, y: lakeY, t: 0, maxT: 28 });
+      const travelDist = FISH_TRAVEL();
+      const arcProgress = Math.min(1, Math.max(0, (f.startX - f.x) / travelDist));
+      f.arcProgress = arcProgress;
+      f.y = lakeY - Math.sin(arcProgress * Math.PI) * f.arcHeight;
+      if (f.x < -120) {
+        if (arcProgress > 0.85) {
+          ripples.push({ x: f.x + 60, y: lakeY, t: 0, maxT: 22 });
+        }
         f.alive = false;
       }
     });
+
+    // Pipes
+    pipes.forEach(p => {
+      p.x -= gameSpeed;
+
+      if (!p.scored && crow.x > p.x + p.width) {
+        p.scored = true;
+        score += 5;
+      }
+    });
+    pipes = pipes.filter(p => p.x + p.width > -40);
 
     // Eggs
     eggs.forEach(e => {
@@ -523,19 +596,35 @@ window.GameModule = (() => {
     const cCx = crow.x + 10, cCy = crow.y;
     const cW = 50, cH = 24;
     for (const f of fish) {
-      if (!f.alive || f.arcProgress < 0.04 || f.arcProgress > 0.96) continue;
+      if (!f.alive || f.arcProgress < 0.08 || f.arcProgress > 0.92) continue;
       if (
         Math.abs(cCx - f.x) < (cW / 2 + f.size * 1.5) &&
         Math.abs(cCy - f.y) < (cH / 2 + f.size * 0.65)
       ) { die(); return; }
     }
 
+    // Crow vs Pipe collision
+    const crowLeft = crow.x - 12;
+    const crowRight = crow.x + 38;
+    const crowTop = crow.y - 22;
+    const crowBottom = crow.y + 18;
+    for (const p of pipes) {
+      if (crowRight <= p.x || crowLeft >= p.x + p.width) continue;
+      if (crowTop < p.gapY || crowBottom > p.gapY + p.gapSize) {
+        die();
+        return;
+      }
+    }
+
     // Survival score (1/sec)
     if (frame % 60 === 0) score++;
 
-    // Spawn fish
+    // Spawn fish & pipes
     spawnTimer++;
     if (spawnTimer >= spawnInterval) { spawnFish(); spawnTimer = 0; }
+
+    pipeSpawnTimer++;
+    if (pipeSpawnTimer >= pipeSpawnInterval) { spawnPipe(); pipeSpawnTimer = 0; }
 
     // Clouds
     if (frame % 220 === 0) spawnCloud();
@@ -565,6 +654,8 @@ window.GameModule = (() => {
 
     drawSky();
 
+    pipes.forEach(drawPipeTop);
+
     // Fish above water
     fish.forEach(f => { if (f.y < lakeY + 5) drawFish(f); });
 
@@ -573,6 +664,7 @@ window.GameModule = (() => {
     particles.forEach(drawParticle);
 
     drawLake();
+    pipes.forEach(drawPipeBottom);
     ripples.forEach(drawRipple);
 
     if (state !== 'dead' || frame % 4 < 2) {
@@ -591,6 +683,8 @@ window.GameModule = (() => {
   // ── State transitions ──────────────────────────────────────
   function startPlaying() {
     state = 'playing';
+    crow.vy = JUMP_FORCE;
+    crow.flap = 0;
     document.getElementById('start-prompt').style.display = 'none';
   }
 
@@ -615,10 +709,13 @@ window.GameModule = (() => {
       frame = 0;
       gameSpeed = BASE_SPEED;
       spawnTimer = 0;
-      spawnInterval = 145;
+      spawnInterval = 210;
+      pipeSpawnTimer = 60;
+      pipeSpawnInterval = 220;
       eggCooldown = 0;
       waveOff = 0;
-      fish = []; eggs = []; explosions = []; ripples = []; particles = [];
+      inputLockedUntil = Date.now() + 350;
+      fish = []; pipes = []; eggs = []; explosions = []; ripples = []; particles = [];
       clouds = [{ x: canvas.width * 0.3, y: 60 }, { x: canvas.width * 0.7, y: 90 }];
 
       crow = { x: 150, y: lakeY / 2, vy: 0, flap: 0, alive: true };
